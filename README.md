@@ -267,6 +267,52 @@ for _, p := range page.Peerings {
 fmt.Println(page.Pagination.TotalElements, "total")
 ```
 
+### Example: network policy traffic rules
+
+A network policy can carry traffic rules, each a protocol (`tcp`, `udp` or
+`icmp`), an optional port or range, and `allow` or `deny`. On a DPU fabric FM
+turns them into ACLs and drops whatever no rule matches. Without rules a
+policy carries all traffic, as before. A patch adds rules to the policy's
+existing ones; it never replaces one.
+
+| Purpose | Python | Go |
+|---|---|---|
+| Create with rules | `create_network_policy(client, fabric, policyName=, source=, destination=, rules=)` | `ones.CreateNetworkPolicyWith(ctx, client, ones.NetworkPolicyRequest{...})` |
+| Add rules | `patch_network_policy(client, fabric, policy, source=, destination=, rules=)` | `ones.PatchNetworkPolicyWith(ctx, client, ones.NetworkPolicyRequest{...})` |
+| Read them back | `list_network_policies(client, fabric)` | `ones.ListNetworkPolicies(ctx, client, fabric)` |
+
+```python
+from ones_gfx.apis import create_network_policy
+create_network_policy(
+    client, "Fab101", policyName="a-to-b",
+    source={"type": "tenant", "tenantName": "tenant-a"},
+    destination={"type": "tenant", "tenantName": "tenant-b"},
+    rules=[{"protocol": "tcp", "port": "443", "action": "allow"}],
+)
+```
+
+```go
+_, err := ones.CreateNetworkPolicyWith(ctx, client, ones.NetworkPolicyRequest{
+    FabricName:  "Fab101",
+    PolicyName:  "a-to-b",
+    Source:      ones.NetworkPolicySide{Type: ones.NetworkPolicyTypeTenant, TenantName: "tenant-a"},
+    Destination: ones.NetworkPolicySide{Type: ones.NetworkPolicyTypeTenant, TenantName: "tenant-b"},
+    Rules: []ones.NetworkPolicyRule{
+        {Protocol: ones.NetworkPolicyProtocolTCP, Port: "443", Action: ones.NetworkPolicyActionAllow},
+    },
+})
+```
+
+| Status | `error.code` | Go error type |
+|---|---|---|
+| 400 | `INVALID_NETWORK_POLICY` (a bad protocol, port or action, or a repeated rule) | `*BadRequestError` |
+| 409 | `NETWORK_POLICY_CONFLICT` (the two tenants already share a policy) | `*ConflictError` |
+
+FM returns a single port as a number and a range as a string. Go reads both
+into `NetworkPolicyPort`. Details:
+[Go](./ones-gfx-sdk-go/README.md#network-policy) ·
+[Python](./ones-gfx-sdk-python/README.md#network-policy).
+
 ---
 
 ## Example — Python

@@ -597,6 +597,22 @@ func ModifyGpuAllocationsAsyncWith(ctx context.Context, client *Client, req Modi
 	return client.Tenants.ModifyAllocationsAsyncWith(ctx, req, opts...)
 }
 
+// CreateNetworkPolicyWith calls NetworkPolicy.CreateWith.
+func CreateNetworkPolicyWith(ctx context.Context, client *Client, req NetworkPolicyRequest, opts ...CallOption) (*NetworkPolicyRef, error) {
+	if client == nil {
+		return nil, ErrNilClient
+	}
+	return client.NetworkPolicy.CreateWith(ctx, req, opts...)
+}
+
+// PatchNetworkPolicyWith calls NetworkPolicy.PatchWith.
+func PatchNetworkPolicyWith(ctx context.Context, client *Client, req NetworkPolicyRequest, opts ...CallOption) (*NetworkPolicyRef, error) {
+	if client == nil {
+		return nil, ErrNilClient
+	}
+	return client.NetworkPolicy.PatchWith(ctx, req, opts...)
+}
+
 // AssignGpuPortsWith calls GPU.AssignPortsWith.
 func AssignGpuPortsWith(ctx context.Context, client *Client, req AssignPortsRequest) (*GpuPortAssignmentResult, error) {
 	if client == nil {

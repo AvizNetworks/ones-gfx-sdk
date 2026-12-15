@@ -405,6 +405,78 @@ for _, p := range tl.Peerings {
 `ones.VPCPeeringOriginNetworkPolicy`. Peerings made by a VRF-LITE network
 policy are not recorded here; `NetworkPolicy.List` is their system of record.
 
+### Network Policy
+
+A network policy lets a source reach a destination. Each end is a whole tenant
+(`ones.NetworkPolicyTypeTenant`) or a service in one
+(`ones.NetworkPolicyTypeService` with a `ServiceName` and its `Endpoints`).
+Where an end is a service, FM leaks only that service's addresses. Traffic
+rules narrow the policy to the listed protocols and ports. FM turns them into
+ACLs on the DPUs and drops whatever no rule matches. The gateway does not proxy
+these routes, so the SDK sends them straight to Fabric Manager. Every call is
+synchronous, and a create, patch or delete can take a few minutes.
+
+```go
+a := ones.NetworkPolicySide{Type: ones.NetworkPolicyTypeTenant, TenantName: "tenant-a"}
+b := ones.NetworkPolicySide{Type: ones.NetworkPolicyTypeTenant, TenantName: "tenant-b"}
+
+// Create with rules. Without Rules the policy carries all traffic.
+ref, err := ones.CreateNetworkPolicyWith(ctx, client, ones.NetworkPolicyRequest{
+    FabricName: "Fab101", PolicyName: "a-to-b", Source: a, Destination: b,
+    Rules: []ones.NetworkPolicyRule{
+        {Protocol: ones.NetworkPolicyProtocolTCP, Port: "443", Action: ones.NetworkPolicyActionAllow},
+    },
+})
+
+// Patch adds rules to the ones the policy already has.
+ref, err = ones.PatchNetworkPolicyWith(ctx, client, ones.NetworkPolicyRequest{
+    FabricName: "Fab101", PolicyName: "a-to-b", Source: a, Destination: b,
+    Rules: []ones.NetworkPolicyRule{
+        {Protocol: ones.NetworkPolicyProtocolUDP, Port: "53"},        // Action "" = allow
+        {Protocol: ones.NetworkPolicyProtocolTCP, Port: "8000-8100"}, // inclusive range
+        {Protocol: ones.NetworkPolicyProtocolICMP},                   // ICMP takes no ports
+    },
+})
+
+list, err := ones.ListNetworkPolicies(ctx, client, "Fab101") // *resources.NetworkPolicyList
+for _, p := range list.Policies {
+    if p.Spec.Traffic == nil {
+        continue // no rules: all traffic
+    }
+    for _, r := range p.Spec.Traffic.Rules {
+        fmt.Println(p.Policy.Name, r.Protocol, r.Port, r.Action) // a-to-b tcp 443 allow
+    }
+}
+
+_, err = ones.DeleteNetworkPolicy(ctx, client, "Fab101", "a-to-b")
+```
+
+| Rule field | Value |
+|---|---|
+| `Protocol` | `tcp`, `udp` or `icmp`. Required |
+| `Port`, `SourcePort` | a port (`"443"`) or an inclusive range (`"8000-8100"`), 1–65535. Empty matches every port. ICMP takes neither |
+| `Action` | `allow` (the default when empty) or `deny` |
+
+- Rules need a DPU fabric. On any other fabric, leave `Rules` empty for a
+  policy that only leaks routes.
+- A patch appends rules and never replaces or removes one. To change a rule,
+  delete the policy and create it again. A rule that repeats one already in the
+  policy is rejected.
+- A tenant-to-tenant policy has no endpoints, so a patch to it must add rules.
+- FM checks the rules. A bad protocol, port or action, or a repeated rule,
+  returns `*BadRequestError` (`INVALID_NETWORK_POLICY`).
+- Two tenants can share only one policy. A second one between them returns
+  `*ConflictError` (`NETWORK_POLICY_CONFLICT`); patch the existing one instead.
+- A tenant cannot be deleted while a policy names it: FM returns
+  `*ConflictError` (`TENANT_HAS_NETWORK_POLICIES`).
+- FM returns a single port as a JSON number and a range as a string.
+  `NetworkPolicyPort` reads both, so `r.Port` is always `"443"` or
+  `"8000-8100"`.
+
+The positional `Create` and `Patch` are unchanged and send no rules. The
+resource forms are `client.NetworkPolicy.CreateWith`, `PatchWith`, `List` and
+`Delete`.
+
 ### Host N-S interfaces
 
 `GET /fabrics/{fabricName}` on the ONES gateway returns the fabric's topology
@@ -515,6 +587,10 @@ Each request type has a `Validate()` method for checking it ahead of time. The
 `Async` forms (`CreateTenantAsyncWith`, `UpdateTenantAsyncWith`,
 `ModifyGpuAllocationsAsyncWith`) take the same structs. The positional methods
 are unchanged.
+
+`NetworkPolicyRequest` goes to `CreateNetworkPolicyWith` and
+`PatchNetworkPolicyWith`. It is the only form that carries traffic rules; see
+[Network Policy](#network-policy).
 
 ### Inventory (typed)
 
