@@ -75,12 +75,16 @@ README's "Client-side validation" section for the rules.
 
 | Resource | Methods |
 |---|---|
-| `Fabrics` | ListDTOs, TopologyYAML, NSInterfaces |
+| `Fabrics` | ListDTOs, TopologyYAML, NSInterfaces, ListAll, GetByName, AddData, EditData, DeleteData, UpdateStatus, TopologyAudit, CheckTopology, NetOpsFabric |
+| `FabricSims` | Add, List, GetByName, Delete, UpdateStatus |
 | `Tenants` | Create/CreateAsync, CreateWith/CreateAsyncWith, List/ListRaw, Get/GetRaw, Delete/DeleteAsync, Update/UpdateAsync, UpdateWith/UpdateAsyncWith, ModifyAllocations/ModifyAllocationsAsync, ModifyAllocationsWith/ModifyAllocationsAsyncWith |
-| `GPU` | AssignPorts, AssignPortsWith, AvailableServers |
+| `GPU` | AssignPorts, AssignPortsWith, AvailableServers, List, ByHost, AllocationHistory, AutoAllocate |
+| `HostTenants` | Add, Delete, List, UpdateHosts |
 | `VPCPeering` | Create/CreateAsync, Delete, List, Get, ListForTenant |
 | `Devices` | ValidateUFMCreds |
-| `Inventory` | Ports/PortsRaw, UFMHosts/UFMHostsRaw, Sync/SyncRaw |
+| `Inventory` | Ports/PortsRaw, UFMHosts/UFMHostsRaw, Sync/SyncRaw, All, ByFabric, Add, Update, Edit, FabricDevices, DevicesByLayer, Hosts, Summary |
 | `NMXC` | UpdateDomains, ProbeDomains, Inventory/InventoryRaw, Reset, FactoryReset |
-| `Operations` | Get |
+| `Operations` | Get, WebhookStatus |
+| `Nico` | GetConfig, SaveConfig, DeleteConfig, TestConnection, Machines, Servers, MapServers, MapServer, Tenant, Status, Sync |
+| `Intent` | UploadDay1Config, UploadStatus, Day1ConfigStatus, Validation, UploadUIObject, UIObject, LastOrchestratedName, DerivationLogs |
 | `VFs` | List, Assign, Unassign |

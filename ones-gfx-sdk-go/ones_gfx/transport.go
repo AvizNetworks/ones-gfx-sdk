@@ -452,7 +452,14 @@ func CallMultipart[T any](tr *Transport, method, path string, fields map[string]
 		return nil, nil
 	}
 	var out T
-	if err := json.Unmarshal(unwrapEnvelopeBytes(raw), &out); err != nil {
+	unwrapped := unwrapEnvelopeBytes(raw)
+	if err := json.Unmarshal(unwrapped, &out); err != nil {
+		// Plain-text fallback, as in Call: Spring answers some uploads with a
+		// bare text/plain string (uploadDay1Config returns the intent name).
+		if sp, ok := any(&out).(*string); ok {
+			*sp = string(unwrapped)
+			return &out, nil
+		}
 		return nil, &TransportError{
 			Message: fmt.Sprintf("failed to decode %s %s response into %T", method, path, out),
 			Cause:   err,
