@@ -38,8 +38,17 @@ type Client struct {
 	auth      *ones_gfx.TokenAuth
 	transport *ones_gfx.Transport
 
-	Tenants    *resources.TenantsResource
-	GPU        *resources.GPUResource
+	Tenants *resources.TenantsResource
+	GPU     *resources.GPUResource
+
+	// HostTenants, Nico and Intent cover host-based (HBN) tenants, the NICo
+	// integration, and Day-1 intent upload and validation.
+	HostTenants *resources.HostTenantsResource
+	Nico        *resources.NicoResource
+	Intent      *resources.IntentResource
+	// FabricSims manages the fabric simulation records.
+	FabricSims *resources.FabricSimsResource
+
 	Fabrics    *resources.FabricsResource
 	Inventory  *resources.InventoryResource
 	Devices    *resources.DevicesResource
@@ -105,6 +114,10 @@ func NewClient(baseUrl string, opts ...ones_gfx.ClientOption) (*Client, error) {
 		transport:      transport,
 		Tenants:        resources.NewTenantsResource(transport),
 		GPU:            resources.NewGPUResource(transport),
+		HostTenants:    resources.NewHostTenantsResource(transport),
+		Nico:           resources.NewNicoResource(transport),
+		Intent:         resources.NewIntentResource(transport),
+		FabricSims:     resources.NewFabricSimsResource(transport),
 		SharedServices: resources.NewSharedServicesResource(transport),
 		VFs:            resources.NewVFInterfacesResource(transport),
 		Workflows:      resources.NewWorkflowsResource(transport),
@@ -138,6 +151,10 @@ func NewClientWithAuth(baseUrl string, auth ones_gfx.AuthProvider, opts ...ones_
 		transport:      transport,
 		Tenants:        resources.NewTenantsResource(transport),
 		GPU:            resources.NewGPUResource(transport),
+		HostTenants:    resources.NewHostTenantsResource(transport),
+		Nico:           resources.NewNicoResource(transport),
+		Intent:         resources.NewIntentResource(transport),
+		FabricSims:     resources.NewFabricSimsResource(transport),
 		SharedServices: resources.NewSharedServicesResource(transport),
 		VFs:            resources.NewVFInterfacesResource(transport),
 		Workflows:      resources.NewWorkflowsResource(transport),

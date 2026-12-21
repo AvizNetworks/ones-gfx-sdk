@@ -59,6 +59,12 @@ DIRECT_FM_PATHS: tuple[str, ...] = (
     "fabrics/{}/shared-services",
     "fabrics/{}/servers/{}/vf-interfaces",
     "fabrics/{}/servers/{}/vf-interfaces/{}/assign",
+    # NICo routes the gateway does not proxy for any method
+    "fabrics/{}/nico/test",
+    "fabrics/{}/nico/machines",
+    # FM topology check (POST only on FM); the gateway serves its own
+    # version under /api/config, not /api/fm
+    "fabrics/{}/checkTopology",
 )
 
 
@@ -90,18 +96,43 @@ DIRECT_FM_GET_PATHS: tuple[str, ...] = (
 
 _GET_PATTERNS: tuple[re.Pattern[str], ...] = tuple(_compile(t) for t in DIRECT_FM_GET_PATHS)
 
+#: Path templates that bypass the gateway for the named method only, for the
+#: routes the gateway proxies under some methods but not others. Keys are
+#: upper-case HTTP methods.
+DIRECT_FM_METHOD_PATHS: dict[str, tuple[str, ...]] = {
+    # The gateway proxies GET/PUT nico/config but not DELETE.
+    "DELETE": ("fabrics/{}/nico/config",),
+    # The gateway parses JSON bodies only, so a multipart upload reaches FM empty.
+    "POST": ("uploadDay1Config",),
+    # Query-string GETs: the gateway's forwarder appends req.query to a URL
+    # that already carries it, so FM sees every parameter twice ("a,a").
+    "GET": (
+        "getDevicesByLayer",
+        "getDay1ConfigStatus",
+        "getIntentValidation",
+        "getIntentDerivationLogs",
+        "getUIObject",
+    ),
+}
+
+_METHOD_PATTERNS: dict[str, tuple[re.Pattern[str], ...]] = {
+    m.upper(): tuple(_compile(t) for t in ts) for m, ts in DIRECT_FM_METHOD_PATHS.items()
+}
+
 
 def is_direct_route(method: str, path: str) -> bool:
     """True when a `method` request to `path` must bypass the gateway.
 
-    `is_direct_path` for every method, plus `DIRECT_FM_GET_PATHS` for GET.
+    `is_direct_path` for every method, `DIRECT_FM_GET_PATHS` for GET, and
+    `DIRECT_FM_METHOD_PATHS` for the method it names.
     """
     if is_direct_path(path):
         return True
-    if method.upper() != "GET":
-        return False
     p = path.strip("/").split("?", 1)[0]
-    return any(pat.match(p) for pat in _GET_PATTERNS)
+    m = method.upper()
+    if m == "GET" and any(pat.match(p) for pat in _GET_PATTERNS):
+        return True
+    return any(pat.match(p) for pat in _METHOD_PATTERNS.get(m, ()))
 
 
 def derive_fm_base_url(base_url: str, port: int = FM_DIRECT_PORT) -> str:
