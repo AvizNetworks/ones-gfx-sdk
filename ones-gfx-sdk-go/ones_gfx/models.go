@@ -161,6 +161,10 @@ type Tenant struct {
 	// AnycastGateway is set only on HBN DPU fabrics in tenant DHCP mode.
 	AnycastGateway string `json:"anycastGateway,omitempty"`
 
+	// AllocationMode is "static" or "dynamic" (servers join by 802.1X).
+	// Empty from an FM that predates 802.1X.
+	AllocationMode string `json:"allocationMode,omitempty"`
+
 	// ConfigStatus arrives as the string "0".."3"; see ConfigStatus.
 	ConfigStatus ConfigStatus `json:"config_status,omitempty"`
 

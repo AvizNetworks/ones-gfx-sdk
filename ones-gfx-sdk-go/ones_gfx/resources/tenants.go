@@ -84,17 +84,18 @@ type tenantWebhookFields struct {
 // Maps to POST /fabrics/{fabricName}/tenants.
 // Returns the unwrapped success payload (tenant details string).
 func (r *TenantsResource) Create(ctx context.Context, fabricName, tenantName string, description *string, maxGpusAllowed *int, shared *bool, opts ...ones_gfx.CallOption) (string, error) {
-	if err := firstErr(fabricTenant(fabricName, tenantName), maxGpus(maxGpusAllowed)); err != nil {
+	rc := ones_gfx.ResolveCallOptions(opts...)
+	if err := firstErr(fabricTenant(fabricName, tenantName), maxGpus(maxGpusAllowed), optAllocationMode(rc.AllocationMode)); err != nil {
 		return "", err
 	}
-	rc := ones_gfx.ResolveCallOptions(opts...)
 	body := struct {
 		TenantName     string                   `json:"tenantName"`
 		Description    *string                  `json:"description,omitempty"`
 		MaxGpusAllowed *int                     `json:"maxGpusAllowed,omitempty"`
 		Shared         *bool                    `json:"shared,omitempty"`
 		AnycastGateway *ones_gfx.AnycastGateway `json:"anycastGateway,omitempty"`
-	}{tenantName, description, maxGpusAllowed, shared, rc.AnycastGateway}
+		AllocationMode string                   `json:"allocationMode,omitempty"`
+	}{tenantName, description, maxGpusAllowed, shared, rc.AnycastGateway, rc.AllocationMode}
 	res, err := ones_gfx.Call[string](r.transport, "POST", "fabrics/"+fabricName+"/tenants", body, ones_gfx.OperationModeSynchronous, rc.ReqOpts())
 	if err != nil || res == nil {
 		return "", err
@@ -106,17 +107,18 @@ func (r *TenantsResource) Create(ctx context.Context, fabricName, tenantName str
 // Poll with Operations.Get; use WithWebhook for push delivery and
 // WithIdempotencyKey to make retries replay-safe.
 func (r *TenantsResource) CreateAsync(ctx context.Context, fabricName, tenantName string, description *string, maxGpusAllowed *int, shared *bool, opts ...ones_gfx.CallOption) (*ones_gfx.OperationAccepted, error) {
-	if err := firstErr(fabricTenant(fabricName, tenantName), maxGpus(maxGpusAllowed)); err != nil {
+	rc := ones_gfx.ResolveCallOptions(opts...)
+	if err := firstErr(fabricTenant(fabricName, tenantName), maxGpus(maxGpusAllowed), optAllocationMode(rc.AllocationMode)); err != nil {
 		return nil, err
 	}
-	rc := ones_gfx.ResolveCallOptions(opts...)
 	body := struct {
 		TenantName     string  `json:"tenantName"`
 		Description    *string `json:"description,omitempty"`
 		MaxGpusAllowed *int    `json:"maxGpusAllowed,omitempty"`
 		Shared         *bool   `json:"shared,omitempty"`
+		AllocationMode string  `json:"allocationMode,omitempty"`
 		tenantWebhookFields
-	}{TenantName: tenantName, Description: description, MaxGpusAllowed: maxGpusAllowed, Shared: shared}
+	}{TenantName: tenantName, Description: description, MaxGpusAllowed: maxGpusAllowed, Shared: shared, AllocationMode: rc.AllocationMode}
 	attachTenantWebhook(&body.tenantWebhookFields, rc)
 	return ones_gfx.Call[ones_gfx.OperationAccepted](r.transport, "POST", "fabrics/"+fabricName+"/tenants", body, ones_gfx.OperationModeAsyncPoll, rc.ReqOpts())
 }

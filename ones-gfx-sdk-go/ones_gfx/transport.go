@@ -374,6 +374,9 @@ type ReqOpts struct {
 	// Set it for the content-negotiated endpoints (the rail CIDRPool
 	// manifests) that can also render as YAML or plain text.
 	Accept string
+	// IfMatch is sent as the If-Match header: the version a conditional write
+	// expects to replace (the 802.1X configuration's ETag, for example).
+	IfMatch string
 }
 
 // Call executes an HTTP request with a JSON body and decodes the response
@@ -553,6 +556,9 @@ func (t *Transport) sendRaw(method, fullURL, contentType string, payload []byte,
 		}
 		if ro.RequestOrigin != "" {
 			req.Header.Set("x-request-origin", ro.RequestOrigin)
+		}
+		if ro.IfMatch != "" {
+			req.Header.Set("If-Match", ro.IfMatch)
 		}
 	}
 

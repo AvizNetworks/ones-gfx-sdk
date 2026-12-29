@@ -174,6 +174,9 @@ var (
 	// WithRequestOrigin sets the x-request-origin header.
 	WithRequestOrigin = ones_gfx.WithRequestOrigin
 
+	// WithAllocationMode sets a new tenant's allocation mode (static or dynamic).
+	WithAllocationMode = ones_gfx.WithAllocationMode
+
 	// NewJWTAuth builds bearer-token auth for servers using the JWT pair flow.
 	NewJWTAuth = ones_gfx.NewJWTAuth
 
@@ -208,6 +211,70 @@ type (
 	VFInterface         = resources.VFInterface
 	VFAssignment        = resources.VFAssignment
 )
+
+// --- 802.1X (GFX-7139) ------------------------------------------------------
+
+type (
+	Dot1xConfig            = resources.Dot1xConfig
+	Dot1xConfigRequest     = resources.Dot1xConfigRequest
+	Dot1xConfigStatus      = resources.Dot1xConfigStatus
+	Dot1xDrift             = resources.Dot1xDrift
+	Dot1xJob               = resources.Dot1xJob
+	Dot1xJobProgress       = resources.Dot1xJobProgress
+	Dot1xLeafDrift         = resources.Dot1xLeafDrift
+	Dot1xLeafPlan          = resources.Dot1xLeafPlan
+	Dot1xLeafResult        = resources.Dot1xLeafResult
+	Dot1xNvueOperation     = resources.Dot1xNvueOperation
+	Dot1xPort              = resources.Dot1xPort
+	Dot1xRadiusClient      = resources.Dot1xRadiusClient
+	Dot1xRadiusExport      = resources.Dot1xRadiusExport
+	Dot1xRadiusPortMapping = resources.Dot1xRadiusPortMapping
+	Dot1xRadiusServer      = resources.Dot1xRadiusServer
+	Dot1xRadiusServerView  = resources.Dot1xRadiusServerView
+	Dot1xRadiusVendor      = resources.Dot1xRadiusVendor
+	Dot1xReauthPort        = resources.Dot1xReauthPort
+	Dot1xReauthResult      = resources.Dot1xReauthResult
+	Dot1xSession           = resources.Dot1xSession
+	Dot1xSessionPage       = resources.Dot1xSessionPage
+	Dot1xSessionQuery      = resources.Dot1xSessionQuery
+	Dot1xTxIdentity        = resources.Dot1xTxIdentity
+	Dot1xTxIdentityView    = resources.Dot1xTxIdentityView
+	Dot1xWarning           = resources.Dot1xWarning
+	Dot1xWriteOptions      = resources.Dot1xWriteOptions
+	Dot1xWriteResult       = resources.Dot1xWriteResult
+	TenantAllocationMode   = resources.TenantAllocationMode
+)
+
+// 802.1X option values, states and limits.
+const (
+	Dot1xOnFailureStop                      = resources.Dot1xOnFailureStop
+	Dot1xOnFailureContinue                  = resources.Dot1xOnFailureContinue
+	Dot1xPreAuthLldpNone                    = resources.Dot1xPreAuthLldpNone
+	Dot1xPreAuthLldpIngress                 = resources.Dot1xPreAuthLldpIngress
+	Dot1xPreAuthLldpEgress                  = resources.Dot1xPreAuthLldpEgress
+	Dot1xPreAuthLldpBoth                    = resources.Dot1xPreAuthLldpBoth
+	Dot1xConfigStatePending                 = resources.Dot1xConfigStatePending
+	Dot1xConfigStateApplying                = resources.Dot1xConfigStateApplying
+	Dot1xConfigStateApplied                 = resources.Dot1xConfigStateApplied
+	Dot1xConfigStatePartiallyApplied        = resources.Dot1xConfigStatePartiallyApplied
+	Dot1xConfigStateFailed                  = resources.Dot1xConfigStateFailed
+	Dot1xConfigStateDeleting                = resources.Dot1xConfigStateDeleting
+	Dot1xSessionStateBound                  = resources.Dot1xSessionStateBound
+	Dot1xSessionStateBoundRadiusUnreachable = resources.Dot1xSessionStateBoundRadiusUnreachable
+	Dot1xSessionStateAwaitingAuthentication = resources.Dot1xSessionStateAwaitingAuthentication
+	Dot1xSessionStateRejected               = resources.Dot1xSessionStateRejected
+	Dot1xSessionStateVrfMismatch            = resources.Dot1xSessionStateVrfMismatch
+	Dot1xSessionStateUnallocatedBound       = resources.Dot1xSessionStateUnallocatedBound
+	Dot1xSessionStateUnallocated            = resources.Dot1xSessionStateUnallocated
+	Dot1xSessionStateUnknown                = resources.Dot1xSessionStateUnknown
+	MaxDot1xSessionPageSize                 = resources.MaxDot1xSessionPageSize
+	TenantAllocationModeStatic              = ones_gfx.TenantAllocationModeStatic
+	TenantAllocationModeDynamic             = ones_gfx.TenantAllocationModeDynamic
+)
+
+// Dot1xErrorCode returns FM's error code (e.g. "DOT1X_NOT_CONFIGURED") from
+// an error a call returned, or "".
+var Dot1xErrorCode = resources.Dot1xErrorCode
 
 // Network policy endpoint types and the longest name FM accepts.
 const (
