@@ -73,7 +73,36 @@ from .get_rail_cidr_pools import get_rail_cidr_pools
 from .get_rail_cidr_pool import get_rail_cidr_pool
 # --- Inventory delete by hostname (GFX-5012) ---
 
+# --- 802.1X (GFX-7139) ---
+from .get_dot1x_config import get_dot1x_config
+from .put_dot1x_config import put_dot1x_config
+from .patch_dot1x_config import patch_dot1x_config
+from .delete_dot1x_config import delete_dot1x_config
+from .sync_dot1x_config import sync_dot1x_config
+from .get_dot1x_drift import get_dot1x_drift
+from .set_tenant_allocation_mode import set_tenant_allocation_mode
+from .list_dot1x_sessions import list_dot1x_sessions, list_tenant_dot1x_sessions, list_all_dot1x_sessions
+from .reauthenticate_dot1x import reauthenticate_dot1x
+from .get_dot1x_radius_export import get_dot1x_radius_export, get_dot1x_radius_export_freeradius
+from ._dot1x import dot1x_error_code, MAX_DOT1X_SESSION_PAGE_SIZE
+
 __all__ = [
+    # 802.1X (GFX-7139)
+    "get_dot1x_config",
+    "put_dot1x_config",
+    "patch_dot1x_config",
+    "delete_dot1x_config",
+    "sync_dot1x_config",
+    "get_dot1x_drift",
+    "set_tenant_allocation_mode",
+    "list_dot1x_sessions",
+    "list_tenant_dot1x_sessions",
+    "list_all_dot1x_sessions",
+    "reauthenticate_dot1x",
+    "get_dot1x_radius_export",
+    "get_dot1x_radius_export_freeradius",
+    "dot1x_error_code",
+    "MAX_DOT1X_SESSION_PAGE_SIZE",
     "create_shared_services",
     "get_shared_services",
     "delete_shared_services",

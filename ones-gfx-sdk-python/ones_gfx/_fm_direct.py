@@ -59,6 +59,17 @@ DIRECT_FM_PATHS: tuple[str, ...] = (
     "fabrics/{}/shared-services",
     "fabrics/{}/servers/{}/vf-interfaces",
     "fabrics/{}/servers/{}/vf-interfaces/{}/assign",
+    # 802.1X (GFX-7139): checked on a 4.5.0 gateway, which serves the UI page
+    # for every one of these. Tenant create (POST fabrics/{}/tenants) is
+    # proxied and keeps going through the gateway.
+    "fabrics/{}/dot1x/config",
+    "fabrics/{}/dot1x/config/sync",
+    "fabrics/{}/dot1x/config/drift",
+    "fabrics/{}/dot1x/sessions",
+    "fabrics/{}/dot1x/radius-export",
+    "fabrics/{}/tenants/{}/allocation-mode",
+    "fabrics/{}/tenants/{}/dot1x/sessions",
+    "fabrics/{}/tenants/{}/dot1x/reauthenticate",
 )
 
 

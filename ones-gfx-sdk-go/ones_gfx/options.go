@@ -16,6 +16,7 @@ type callConfig struct {
 	idempotencyKey string
 	requestOrigin  string
 	anycastGateway *AnycastGateway
+	allocationMode string
 }
 
 // defaultCallConfig returns a config with no overrides (uses client defaults).
@@ -70,6 +71,28 @@ func WithAnycastGateway(enabled bool, macAddress string) CallOption {
 	}
 }
 
+// WithAllocationMode sets the tenant's allocation mode on tenant create:
+// "static" (FM's default: servers are allocated through the API) or "dynamic"
+// (servers join the tenant by authenticating with 802.1X, GFX-7139). A
+// dynamic tenant needs the fabric's 802.1X configuration first; without it FM
+// answers 409 DOT1X_NOT_CONFIGURED.
+//
+// Example:
+//
+//	client.Tenants.Create(ctx, "fab1", "t1", nil, nil, nil,
+//	    ones_gfx.WithAllocationMode(ones_gfx.TenantAllocationModeDynamic))
+func WithAllocationMode(mode string) CallOption {
+	return func(cfg *callConfig) {
+		cfg.allocationMode = mode
+	}
+}
+
+// Tenant allocation modes (WithAllocationMode, Dot1x.SetTenantAllocationMode).
+const (
+	TenantAllocationModeStatic  = "static"
+	TenantAllocationModeDynamic = "dynamic"
+)
+
 // ApplyCallOptions resolves CallOption values into a concrete config.
 // Intended for use by resource methods that need timeout/webhook values.
 func ApplyCallOptions(opts ...CallOption) (timeout *time.Duration, webhookURL string, webhookEvents []string) {
@@ -89,6 +112,7 @@ type ResolvedCall struct {
 	IdempotencyKey string
 	RequestOrigin  string
 	AnycastGateway *AnycastGateway
+	AllocationMode string
 }
 
 // ReqOpts converts the resolved call config into transport-level ReqOpts.
@@ -113,6 +137,7 @@ func ResolveCallOptions(opts ...CallOption) ResolvedCall {
 		IdempotencyKey: cfg.idempotencyKey,
 		RequestOrigin:  cfg.requestOrigin,
 		AnycastGateway: cfg.anycastGateway,
+		AllocationMode: cfg.allocationMode,
 	}
 }
 

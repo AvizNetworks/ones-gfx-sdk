@@ -267,6 +267,67 @@ for _, p := range page.Peerings {
 fmt.Println(page.Pagination.TotalElements, "total")
 ```
 
+### Example: 802.1X port authentication
+
+802.1X lets a server join a tenant by authenticating on its leaf port, instead
+of being allocated through the API (GFX-7139). The fabric-wide RADIUS
+configuration is pushed to every east-west leaf; a tenant created with
+allocation mode `dynamic` then gets its servers by authentication. The
+gateway does not proxy these routes yet, so both SDKs send them straight to
+Fabric Manager (tenant create still goes through the gateway).
+
+| Purpose | Python | Go |
+|---|---|---|
+| Read the configuration | `get_dot1x_config(client, fabric)` | `ones.GetDot1xConfig(ctx, client, fabric)` |
+| Create or replace it | `put_dot1x_config(client, fabric, radiusServer=..., version=)` | `ones.PutDot1xConfig(ctx, client, fabric, cfg, wo)` |
+| Change some fields | `patch_dot1x_config(client, fabric, version=, ...)` | `ones.PatchDot1xConfig(ctx, client, fabric, cfg, wo)` |
+| Remove it | `delete_dot1x_config(client, fabric, version=)` | `ones.DeleteDot1xConfig(ctx, client, fabric, wo)` |
+| Push it to the leaves again | `sync_dot1x_config(client, fabric)` | `ones.SyncDot1xConfig(ctx, client, fabric, onFailure)` |
+| Compare the leaves with it | `get_dot1x_drift(client, fabric)` | `ones.GetDot1xDrift(ctx, client, fabric)` |
+| Create a dynamic tenant | `create_tenant(..., allocationMode="dynamic")` | `ones.CreateTenant(..., ones.WithAllocationMode("dynamic"))` |
+| Switch a tenant's mode | `set_tenant_allocation_mode(client, fabric, tenant, allocationMode=)` | `ones.SetTenantAllocationMode(ctx, client, fabric, tenant, mode)` |
+| Live sessions (one page) | `list_dot1x_sessions(client, fabric, ...)` / `list_tenant_dot1x_sessions(...)` | `ones.ListDot1xSessions(...)` / `ones.ListTenantDot1xSessions(...)` |
+| Live sessions (every page) | `list_all_dot1x_sessions(client, fabric, tenantName=)` | `ones.ListAllDot1xSessions(ctx, client, fabric, tenant, query)` |
+| Force re-authentication | `reauthenticate_dot1x(client, fabric, tenant, ports=, force=)` | `ones.ReauthenticateDot1x(ctx, client, fabric, tenant, ports, force)` |
+| Data for the RADIUS server | `get_dot1x_radius_export(...)` / `get_dot1x_radius_export_freeradius(...)` | `ones.GetDot1xRadiusExport(...)` / `ones.GetDot1xRadiusExportFreeRadius(...)` |
+
+Writes to the configuration are versioned: pass the `version` from the last
+read (sent as `If-Match`) to replace, change or delete it. FM answers 428
+`PRECONDITION_REQUIRED` without it and 412 `PRECONDITION_FAILED` when another
+write got there first. A change that makes hosts authenticate again (RADIUS
+server, timers, tx identity) on a fabric with dynamic tenants also needs
+`acknowledgeDisruption`, or FM answers 409 `DISRUPTION_NOT_ACKNOWLEDGED`.
+`dryRun` returns the per-leaf plan without changing anything. Writes are
+synchronous by default; Python's `prefer="respond-async"` and Go's
+`...Async` variants return 202 with an `operationId` to follow with
+`get_operation` / `ones.GetOperation`. `dot1x_error_code(exc)` /
+`ones.Dot1xErrorCode(err)` read FM's error code from a failure.
+
+The fabric must be deployed and east-west tenant-aware, with Cumulus
+east-west leaves; FM refuses writes otherwise (409 `FABRIC_NOT_DEPLOYED`,
+`NO_EW_LEAVES`, ...).
+
+```python
+from ones_gfx import get_dot1x_config, put_dot1x_config, patch_dot1x_config
+
+put_dot1x_config(client, "Fab101", radiusServer={"address": "10.0.0.5", "sharedSecret": secret})
+cfg = get_dot1x_config(client, "Fab101")
+patch_dot1x_config(client, "Fab101", version=cfg["version"], preAuthLldp="ingress")
+```
+
+```go
+_, err := ones.PutDot1xConfig(ctx, client, "Fab101", ones.Dot1xConfigRequest{
+    RadiusServer: &ones.Dot1xRadiusServer{Address: "10.0.0.5", SharedSecret: secret},
+}, nil)
+cfg, err := ones.GetDot1xConfig(ctx, client, "Fab101")
+_, err = ones.PatchDot1xConfig(ctx, client, "Fab101",
+    ones.Dot1xConfigRequest{PreAuthLldp: ones.Dot1xPreAuthLldpIngress},
+    &ones.Dot1xWriteOptions{Version: cfg.Version})
+if ones.Dot1xErrorCode(err) == "PRECONDITION_FAILED" {
+    // someone else changed it: read again and retry
+}
+```
+
 ---
 
 ## Example — Python
@@ -464,7 +525,8 @@ the 4.4.0 release 35 routes are missing from it — network policy, webhook
 registration, IPAM configuration and address queries, tenant DHCP, rail
 CIDRPools, and the shared-services and VF-interface routes.
 A call to an unlisted route does not fail cleanly: it falls through to the UI's
-single-page app and returns **HTML with HTTP 200**.
+single-page app and returns **HTML with HTTP 200**. The 802.1X routes (GFX-7139) are in the
+same state on the 4.5.0 gateway, so they go direct as well.
 
 So the SDK sends those 34 straight to Fabric Manager, which serves them at the
 root with no prefix. Everything else continues through the gateway.

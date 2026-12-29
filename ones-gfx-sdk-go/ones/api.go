@@ -630,3 +630,141 @@ func UnassignVfInterface(ctx context.Context, client *Client, fabricName, server
 	}
 	return client.VFs.Unassign(ctx, fabricName, serverName, vfID, opts...)
 }
+
+// --- 802.1X (GFX-7139) ------------------------------------------------------
+
+// GetDot1xConfig calls Dot1x.GetConfig.
+func GetDot1xConfig(ctx context.Context, client *Client, fabricName string) (*Dot1xConfig, error) {
+	if client == nil {
+		return nil, ErrNilClient
+	}
+	return client.Dot1x.GetConfig(ctx, fabricName)
+}
+
+// PutDot1xConfig calls Dot1x.PutConfig.
+func PutDot1xConfig(ctx context.Context, client *Client, fabricName string, config Dot1xConfigRequest, wo *Dot1xWriteOptions, opts ...CallOption) (*Dot1xWriteResult, error) {
+	if client == nil {
+		return nil, ErrNilClient
+	}
+	return client.Dot1x.PutConfig(ctx, fabricName, config, wo, opts...)
+}
+
+// PutDot1xConfigAsync calls Dot1x.PutConfigAsync.
+func PutDot1xConfigAsync(ctx context.Context, client *Client, fabricName string, config Dot1xConfigRequest, wo *Dot1xWriteOptions, opts ...CallOption) (*Dot1xWriteResult, error) {
+	if client == nil {
+		return nil, ErrNilClient
+	}
+	return client.Dot1x.PutConfigAsync(ctx, fabricName, config, wo, opts...)
+}
+
+// PatchDot1xConfig calls Dot1x.PatchConfig.
+func PatchDot1xConfig(ctx context.Context, client *Client, fabricName string, config Dot1xConfigRequest, wo *Dot1xWriteOptions, opts ...CallOption) (*Dot1xWriteResult, error) {
+	if client == nil {
+		return nil, ErrNilClient
+	}
+	return client.Dot1x.PatchConfig(ctx, fabricName, config, wo, opts...)
+}
+
+// PatchDot1xConfigAsync calls Dot1x.PatchConfigAsync.
+func PatchDot1xConfigAsync(ctx context.Context, client *Client, fabricName string, config Dot1xConfigRequest, wo *Dot1xWriteOptions, opts ...CallOption) (*Dot1xWriteResult, error) {
+	if client == nil {
+		return nil, ErrNilClient
+	}
+	return client.Dot1x.PatchConfigAsync(ctx, fabricName, config, wo, opts...)
+}
+
+// DeleteDot1xConfig calls Dot1x.DeleteConfig.
+func DeleteDot1xConfig(ctx context.Context, client *Client, fabricName string, wo *Dot1xWriteOptions, opts ...CallOption) (*Dot1xWriteResult, error) {
+	if client == nil {
+		return nil, ErrNilClient
+	}
+	return client.Dot1x.DeleteConfig(ctx, fabricName, wo, opts...)
+}
+
+// DeleteDot1xConfigAsync calls Dot1x.DeleteConfigAsync.
+func DeleteDot1xConfigAsync(ctx context.Context, client *Client, fabricName string, wo *Dot1xWriteOptions, opts ...CallOption) (*Dot1xWriteResult, error) {
+	if client == nil {
+		return nil, ErrNilClient
+	}
+	return client.Dot1x.DeleteConfigAsync(ctx, fabricName, wo, opts...)
+}
+
+// SyncDot1xConfig calls Dot1x.SyncConfig.
+func SyncDot1xConfig(ctx context.Context, client *Client, fabricName, onFailure string, opts ...CallOption) (*Dot1xWriteResult, error) {
+	if client == nil {
+		return nil, ErrNilClient
+	}
+	return client.Dot1x.SyncConfig(ctx, fabricName, onFailure, opts...)
+}
+
+// SyncDot1xConfigAsync calls Dot1x.SyncConfigAsync.
+func SyncDot1xConfigAsync(ctx context.Context, client *Client, fabricName, onFailure string, opts ...CallOption) (*Dot1xWriteResult, error) {
+	if client == nil {
+		return nil, ErrNilClient
+	}
+	return client.Dot1x.SyncConfigAsync(ctx, fabricName, onFailure, opts...)
+}
+
+// GetDot1xDrift calls Dot1x.GetDrift.
+func GetDot1xDrift(ctx context.Context, client *Client, fabricName string) (*Dot1xDrift, error) {
+	if client == nil {
+		return nil, ErrNilClient
+	}
+	return client.Dot1x.GetDrift(ctx, fabricName)
+}
+
+// SetTenantAllocationMode calls Dot1x.SetTenantAllocationMode.
+func SetTenantAllocationMode(ctx context.Context, client *Client, fabricName, tenantName, mode string, opts ...CallOption) (*TenantAllocationMode, error) {
+	if client == nil {
+		return nil, ErrNilClient
+	}
+	return client.Dot1x.SetTenantAllocationMode(ctx, fabricName, tenantName, mode, opts...)
+}
+
+// ListDot1xSessions calls Dot1x.ListSessions.
+func ListDot1xSessions(ctx context.Context, client *Client, fabricName string, query Dot1xSessionQuery) (*Dot1xSessionPage, error) {
+	if client == nil {
+		return nil, ErrNilClient
+	}
+	return client.Dot1x.ListSessions(ctx, fabricName, query)
+}
+
+// ListTenantDot1xSessions calls Dot1x.ListTenantSessions.
+func ListTenantDot1xSessions(ctx context.Context, client *Client, fabricName, tenantName string, query Dot1xSessionQuery) (*Dot1xSessionPage, error) {
+	if client == nil {
+		return nil, ErrNilClient
+	}
+	return client.Dot1x.ListTenantSessions(ctx, fabricName, tenantName, query)
+}
+
+// ListAllDot1xSessions calls Dot1x.ListAllSessions.
+func ListAllDot1xSessions(ctx context.Context, client *Client, fabricName, tenantName string, query Dot1xSessionQuery) (*Dot1xSessionPage, error) {
+	if client == nil {
+		return nil, ErrNilClient
+	}
+	return client.Dot1x.ListAllSessions(ctx, fabricName, tenantName, query)
+}
+
+// ReauthenticateDot1x calls Dot1x.Reauthenticate.
+func ReauthenticateDot1x(ctx context.Context, client *Client, fabricName, tenantName string, ports []Dot1xPort, force bool, opts ...CallOption) (*Dot1xReauthResult, error) {
+	if client == nil {
+		return nil, ErrNilClient
+	}
+	return client.Dot1x.Reauthenticate(ctx, fabricName, tenantName, ports, force, opts...)
+}
+
+// GetDot1xRadiusExport calls Dot1x.GetRadiusExport.
+func GetDot1xRadiusExport(ctx context.Context, client *Client, fabricName string) (*Dot1xRadiusExport, error) {
+	if client == nil {
+		return nil, ErrNilClient
+	}
+	return client.Dot1x.GetRadiusExport(ctx, fabricName)
+}
+
+// GetDot1xRadiusExportFreeRadius calls Dot1x.GetRadiusExportFreeRadius.
+func GetDot1xRadiusExportFreeRadius(ctx context.Context, client *Client, fabricName string) (string, error) {
+	if client == nil {
+		return "", ErrNilClient
+	}
+	return client.Dot1x.GetRadiusExportFreeRadius(ctx, fabricName)
+}

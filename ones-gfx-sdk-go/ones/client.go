@@ -63,6 +63,11 @@ type Client struct {
 	IPAM          *resources.IpamResource
 	DHCP          *resources.DhcpResource
 	Rails         *resources.RailsResource
+
+	// Dot1x covers 802.1X port authentication (GFX-7139): the fabric's RADIUS
+	// configuration, live sessions, forced re-authentication, the RADIUS
+	// export and the tenant allocation mode.
+	Dot1x *resources.Dot1xResource
 }
 
 // NewClient builds a Client for the given root base URL.
@@ -119,6 +124,7 @@ func NewClient(baseUrl string, opts ...ones_gfx.ClientOption) (*Client, error) {
 		NMXC:           resources.NewNMXCResource(transport),
 		VPCPeering:     resources.NewVPCPeeringResource(transport),
 		Operations:     resources.NewOperationsResource(transport),
+		Dot1x:          resources.NewDot1xResource(transport),
 	}, nil
 }
 
@@ -152,6 +158,7 @@ func NewClientWithAuth(baseUrl string, auth ones_gfx.AuthProvider, opts ...ones_
 		NMXC:           resources.NewNMXCResource(transport),
 		VPCPeering:     resources.NewVPCPeeringResource(transport),
 		Operations:     resources.NewOperationsResource(transport),
+		Dot1x:          resources.NewDot1xResource(transport),
 	}
 	return c
 }

@@ -126,6 +126,9 @@ class Tenant:
     nmxc_gpus_allocated: int = 0
     nmxc_servers_allocated: int = 0
     nmxc_partitions: list[NMXCPartition] = field(default_factory=list)
+    # "static" or "dynamic" (servers join by 802.1X, GFX-7139); None from an
+    # FM that predates 802.1X.
+    allocation_mode: str | None = None
 
     @classmethod
     def from_api(cls, payload: dict) -> "Tenant":
@@ -157,6 +160,7 @@ class Tenant:
             nmxc_gpus_allocated=payload.get("nmxcGpusAllocated", 0),
             nmxc_servers_allocated=payload.get("nmxcServersAllocated", 0),
             nmxc_partitions=[NMXCPartition.from_api(p) for p in payload.get("nmxcPartitions", []) or []],
+            allocation_mode=payload.get("allocationMode"),
         )
 
     @property
