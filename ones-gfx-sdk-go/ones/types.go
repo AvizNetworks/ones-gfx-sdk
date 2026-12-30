@@ -209,10 +209,24 @@ type (
 	VFAssignment        = resources.VFAssignment
 )
 
-// Network policy endpoint types and the longest name FM accepts.
+// Network policy traffic rules.
+type (
+	NetworkPolicyPort    = resources.NetworkPolicyPort
+	NetworkPolicyRequest = resources.NetworkPolicyRequest
+	NetworkPolicyRule    = resources.NetworkPolicyRule
+	NetworkPolicyTraffic = resources.NetworkPolicyTraffic
+)
+
+// Network policy endpoint types, rule protocols and actions, and the longest
+// name FM accepts.
 const (
 	NetworkPolicyTypeTenant    = resources.NetworkPolicyTypeTenant
 	NetworkPolicyTypeService   = resources.NetworkPolicyTypeService
+	NetworkPolicyProtocolTCP   = resources.NetworkPolicyProtocolTCP
+	NetworkPolicyProtocolUDP   = resources.NetworkPolicyProtocolUDP
+	NetworkPolicyProtocolICMP  = resources.NetworkPolicyProtocolICMP
+	NetworkPolicyActionAllow   = resources.NetworkPolicyActionAllow
+	NetworkPolicyActionDeny    = resources.NetworkPolicyActionDeny
 	MaxNetworkPolicyNameLength = resources.MaxNetworkPolicyNameLength
 )
 

@@ -197,6 +197,73 @@ python examples/usage_examples.py -u ... -U ... -P ... -f Fab101 \
     --vpc-name tenant1-Fab101-north-south --peer-vpc-name Fab101-Storage
 ```
 
+## Network policy
+
+A network policy lets a source reach a destination. Each end is a whole tenant
+(`{"type": "tenant", "tenantName": ...}`) or a service in one
+(`"type": "service"` with a `serviceName` and its `endpoints`). Where an end is a service,
+FM leaks only that service's addresses. Traffic `rules` narrow the policy to the
+listed protocols and ports. FM turns them into ACLs on the DPUs and drops
+whatever no rule matches. The gateway does not proxy these routes, so the SDK
+sends them straight to Fabric Manager (`DIRECT_FM_PATHS`). Every call is
+synchronous, and a create, patch or delete can take a few minutes.
+
+```python
+from ones_gfx.apis import (
+    create_network_policy, delete_network_policy,
+    list_network_policies, patch_network_policy,
+)
+
+a = {"type": "tenant", "tenantName": "tenant-a"}
+b = {"type": "tenant", "tenantName": "tenant-b"}
+
+# Create with rules. Without `rules` the policy carries all traffic.
+create_network_policy(
+    client, "Fab101", policyName="a-to-b", source=a, destination=b,
+    rules=[{"protocol": "tcp", "port": "443", "action": "allow"}],
+)
+
+# Patch adds rules to the ones the policy already has.
+patch_network_policy(
+    client, "Fab101", "a-to-b", source=a, destination=b,
+    rules=[
+        {"protocol": "udp", "port": "53"},          # action defaults to allow
+        {"protocol": "tcp", "port": "8000-8100"},   # inclusive range
+        {"protocol": "icmp"},                       # ICMP takes no ports
+    ],
+)
+
+for p in list_network_policies(client, "Fab101")["policies"]:
+    for r in (p["spec"].get("traffic") or {}).get("rules", []):
+        print(p["policy"]["name"], r["protocol"], r.get("port"), r["action"])
+# a-to-b tcp 443 allow          <- a single port comes back as an int
+# a-to-b udp 53 allow
+# a-to-b tcp 8000-8100 allow    <- a range as a string
+# a-to-b icmp None allow
+
+delete_network_policy(client, "Fab101", "a-to-b")
+```
+
+| Rule key | Value |
+|---|---|
+| `protocol` | `"tcp"`, `"udp"` or `"icmp"`. Required |
+| `port`, `sourcePort` | a port (`"443"`) or an inclusive range (`"8000-8100"`), 1–65535. Omit to match every port. ICMP takes neither |
+| `action` | `"allow"` (the default when omitted) or `"deny"` |
+
+- Rules need a DPU fabric. On any other fabric, omit `rules` for a policy that
+  only leaks routes.
+- A patch appends rules and never replaces or removes one. To change a rule,
+  delete the policy and create it again. A rule that repeats one already in the
+  policy is rejected.
+- A tenant-to-tenant policy has no endpoints, so a patch to it must add rules.
+- FM checks the rules. A bad protocol, port or action, or a repeated rule,
+  raises `requests.HTTPError` with status 400 and `error.code`
+  `INVALID_NETWORK_POLICY`.
+- Two tenants can share only one policy. A second one between them is a 409
+  `NETWORK_POLICY_CONFLICT`; patch the existing one instead.
+- A tenant cannot be deleted while a policy names it (409
+  `TENANT_HAS_NETWORK_POLICIES`).
+
 ## Host N-S interfaces
 
 `GET /fabrics/{fabricName}` on the ONES gateway returns the fabric's topology
