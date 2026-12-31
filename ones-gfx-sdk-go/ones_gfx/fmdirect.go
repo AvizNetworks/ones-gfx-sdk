@@ -62,6 +62,12 @@ var DirectFMPaths = []string{
 	"fabrics/{}/shared-services",
 	"fabrics/{}/servers/{}/vf-interfaces",
 	"fabrics/{}/servers/{}/vf-interfaces/{}/assign",
+	// NICo routes the gateway does not proxy for any method
+	"fabrics/{}/nico/test",
+	"fabrics/{}/nico/machines",
+	// FM topology check (POST only on FM); the gateway serves its own
+	// version under /api/config, not /api/fm
+	"fabrics/{}/checkTopology",
 }
 
 var directPatterns = compileDirectPaths(DirectFMPaths)
@@ -77,6 +83,35 @@ var DirectFMGetPaths = []string{
 }
 
 var directGetPatterns = compileDirectPaths(DirectFMGetPaths)
+
+// DirectFMMethodPaths bypass the gateway for the named method only, for the
+// routes the gateway proxies under some methods but not others. Keys are
+// upper-case HTTP methods.
+var DirectFMMethodPaths = map[string][]string{
+	// The gateway proxies GET/PUT nico/config but not DELETE.
+	"DELETE": {"fabrics/{}/nico/config"},
+	// The gateway parses JSON bodies only, so a multipart upload reaches FM empty.
+	"POST": {"uploadDay1Config"},
+	// Query-string GETs: the gateway's forwarder appends req.query to a URL
+	// that already carries it, so FM sees every parameter twice ("a,a").
+	"GET": {
+		"getDevicesByLayer",
+		"getDay1ConfigStatus",
+		"getIntentValidation",
+		"getIntentDerivationLogs",
+		"getUIObject",
+	},
+}
+
+var directMethodPatterns = compileMethodPaths(DirectFMMethodPaths)
+
+func compileMethodPaths(m map[string][]string) map[string][]*regexp.Regexp {
+	out := make(map[string][]*regexp.Regexp, len(m))
+	for method, templates := range m {
+		out[strings.ToUpper(method)] = compileDirectPaths(templates)
+	}
+	return out
+}
 
 func compileDirectPaths(templates []string) []*regexp.Regexp {
 	out := make([]*regexp.Regexp, 0, len(templates))
@@ -108,20 +143,25 @@ func IsDirectPath(path string) bool {
 }
 
 // IsDirectRoute reports whether a request must bypass the gateway, taking the
-// method into account: IsDirectPath for every method, plus DirectFMGetPaths
-// for GET.
+// method into account: IsDirectPath for every method, DirectFMGetPaths for
+// GET, and DirectFMMethodPaths for the method it names.
 func IsDirectRoute(method, path string) bool {
 	if IsDirectPath(path) {
 		return true
-	}
-	if !strings.EqualFold(method, "GET") {
-		return false
 	}
 	p := strings.Trim(path, "/")
 	if i := strings.IndexByte(p, '?'); i >= 0 {
 		p = p[:i]
 	}
-	for _, re := range directGetPatterns {
+	m := strings.ToUpper(method)
+	if m == "GET" {
+		for _, re := range directGetPatterns {
+			if re.MatchString(p) {
+				return true
+			}
+		}
+	}
+	for _, re := range directMethodPatterns[m] {
 		if re.MatchString(p) {
 			return true
 		}
